@@ -3,6 +3,7 @@ class Task {
   final String title;
   final String description;
   final String status;
+  final String? detail; // Assurez-vous que cette propriété existe
   final DateTime? dueDate;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -13,6 +14,7 @@ class Task {
     String? description,
     required this.status,
     this.dueDate,
+    this.detail,
     required this.createdAt,
     required this.updatedAt,
   }) : description = description ?? '';
@@ -86,6 +88,7 @@ class Task {
     String? title,
     String? description,
     String? status,
+    String? detail,
     DateTime? dueDate,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -93,6 +96,7 @@ class Task {
     return Task(
       id: id ?? this.id,
       title: title ?? this.title,
+      detail: detail ?? this.detail, // Ajoutez cette ligne
       description: description ?? this.description,
       status: status ?? this.status,
       dueDate: dueDate ?? this.dueDate,

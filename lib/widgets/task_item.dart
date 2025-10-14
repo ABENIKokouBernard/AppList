@@ -37,25 +37,29 @@ class TaskItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final taskProvider = Provider.of<TaskProvider>(context, listen: false);
+    final statusText = getStatusText(task.status);
+    final statusColor = getStatusColor(task.status);
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: ListTile(
         leading: Checkbox(
           value: task.status == 'executed',
-          onChanged: (bool? value) {
-            if (task.id == null) {
-              print('❌ Cannot update task without ID');
-              return;
-            }
+          onChanged: (bool? value) async {
+            if (task.id == null) return;
 
             final newStatus = value == true ? 'executed' : 'unexecuted';
             final updatedTask = task.copyWith(status: newStatus);
-            taskProvider.updateTask(updatedTask).catchError((e) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Erreur: $e')),
-              );
-            });
+
+            try {
+              await taskProvider.updateTask(updatedTask);
+            } catch (e) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Erreur: $e')),
+                );
+              }
+            }
           },
         ),
         title: Text(
@@ -75,6 +79,13 @@ class TaskItem extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
+            if (task.detail != null && task.detail!.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                'Détail: ${task.detail}',
+                style: const TextStyle(fontSize: 12, color: Colors.blueGrey),
+              ),
+            ],
             const SizedBox(height: 4),
             Row(
               children: [
@@ -82,14 +93,14 @@ class TaskItem extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
-                    color: getStatusColor(task.status).withOpacity(0.1),
+                    color: statusColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: getStatusColor(task.status)),
+                    border: Border.all(color: statusColor),
                   ),
                   child: Text(
-                    getStatusText(task.status),
+                    statusText,
                     style: TextStyle(
-                      color: getStatusColor(task.status),
+                      color: statusColor,
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
@@ -99,8 +110,7 @@ class TaskItem extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     'Échéance: ${task.dueDate!.day}/${task.dueDate!.month}/${task.dueDate!.year}',
-                    style:
-                        const TextStyle(fontSize: 12, color: Colors.grey),
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                 ],
               ],
@@ -119,11 +129,12 @@ class TaskItem extends StatelessWidget {
                 if (task.id != null) {
                   await _showDeleteDialog(context, task.id!, taskProvider);
                 } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content:
-                            Text('Impossible de supprimer: ID manquant')),
-                  );
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                          content: Text('Impossible de supprimer: ID manquant')),
+                    );
+                  }
                 }
                 break;
             }
@@ -141,6 +152,7 @@ class TaskItem extends StatelessWidget {
       BuildContext context, Task task, TaskProvider provider) async {
     final titleController = TextEditingController(text: task.title);
     final descriptionController = TextEditingController(text: task.description);
+    final detailController = TextEditingController(text: task.detail);
 
     final result = await showDialog<bool>(
       context: context,
@@ -158,11 +170,20 @@ class TaskItem extends StatelessWidget {
                 controller: descriptionController,
                 decoration: const InputDecoration(labelText: 'Description'),
               ),
+              TextField(
+                controller: detailController,
+                decoration: const InputDecoration(labelText: 'Détail'),
+              ),
             ],
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
+              onPressed: () {
+                titleController.dispose();
+                descriptionController.dispose();
+                detailController.dispose();
+                Navigator.of(context).pop(false);
+              },
               child: const Text('Annuler'),
             ),
             ElevatedButton(
@@ -170,15 +191,22 @@ class TaskItem extends StatelessWidget {
                 final updatedTask = task.copyWith(
                   title: titleController.text,
                   description: descriptionController.text,
+                  detail: detailController.text,
                 );
 
                 try {
                   await provider.updateTask(updatedTask);
-                  Navigator.of(context).pop(true);
+                  if (context.mounted) Navigator.of(context).pop(true);
                 } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Erreur lors de la mise à jour: $e')),
-                  );
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Erreur: $e')),
+                    );
+                  }
+                } finally {
+                  titleController.dispose();
+                  descriptionController.dispose();
+                  detailController.dispose();
                 }
               },
               child: const Text('Enregistrer'),
@@ -211,8 +239,7 @@ class TaskItem extends StatelessWidget {
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Supprimer',
-                  style: TextStyle(color: Colors.red)),
+              child: const Text('Supprimer', style: TextStyle(color: Colors.red)),
             ),
           ],
         );
@@ -226,7 +253,6 @@ class TaskItem extends StatelessWidget {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Erreur lors de la suppression: $e')),
-            
           );
         }
       }
