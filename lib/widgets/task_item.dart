@@ -79,13 +79,6 @@ class TaskItem extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-            if (task.detail != null && task.detail!.isNotEmpty) ...[
-              const SizedBox(height: 2),
-              Text(
-                'Détail: ${task.detail}',
-                style: const TextStyle(fontSize: 12, color: Colors.blueGrey),
-              ),
-            ],
             const SizedBox(height: 4),
             Row(
               children: [
@@ -137,14 +130,54 @@ class TaskItem extends StatelessWidget {
                   }
                 }
                 break;
+              case 'detail':
+                _showDetailDialog(context, task);
+                break;
             }
           },
           itemBuilder: (BuildContext context) => const [
             PopupMenuItem(value: 'edit', child: Text('Modifier')),
             PopupMenuItem(value: 'delete', child: Text('Supprimer')),
+            PopupMenuItem(value: 'detail', child: Text('Détail')),
           ],
         ),
       ),
+    );
+  }
+
+  void _showDetailDialog(BuildContext context, Task task) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Détails de la tâche'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Titre: ${task.title}'),
+              const SizedBox(height: 4),
+              if (task.description.isNotEmpty)
+                Text('Description: ${task.description}'),
+              const SizedBox(height: 4),
+              if (task.detail != null && task.detail!.isNotEmpty)
+                Text('Détail: ${task.detail}'),
+              const SizedBox(height: 4),
+              if (task.dueDate != null)
+                Text(
+                    'Échéance: ${task.dueDate!.day}/${task.dueDate!.month}/${task.dueDate!.year}'),
+              const SizedBox(height: 4),
+              Text('Statut: ${getStatusText(task.status)}'),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Fermer'),
+            ),
+          ],
+        );
+      },
     );
   }
 
