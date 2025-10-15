@@ -12,8 +12,8 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        
         title: const Text('AppList'),
+        centerTitle: true,
         backgroundColor: Colors.blue,
         foregroundColor: Colors.white,
       ),
@@ -40,7 +40,9 @@ class HomeScreen extends StatelessWidget {
             builder: (context) => const AddTaskModal(),
           );
         },
-        child: const Icon(Icons.add),
+        clipBehavior: Clip.antiAlias,
+        backgroundColor: Colors.blue,
+        child: const Icon(Icons.add, color: Colors.white, size: 32),
       ),
     );
   }
